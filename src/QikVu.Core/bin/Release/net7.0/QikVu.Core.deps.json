@@ -19,7 +19,8 @@
         "runtime": {
           "lib/net6.0/Markdig.dll": {
             "assemblyVersion": "0.37.0.0",
-            "fileVersion": "0.37.0.0"
+            "fileVersion": "0.37.0.0",
+            "localPath": "Markdig.dll"
           }
         }
       },
@@ -27,7 +28,8 @@
         "runtime": {
           "lib/net6.0/SixLabors.ImageSharp.dll": {
             "assemblyVersion": "3.0.0.0",
-            "fileVersion": "3.1.5.0"
+            "fileVersion": "3.1.5.0",
+            "localPath": "SixLabors.ImageSharp.dll"
           }
         }
       }

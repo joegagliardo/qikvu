@@ -20,6 +20,7 @@ public partial class ImageViewerWindow : Window
 {
     private readonly ImageProcessingService _imageService = new();
     private readonly FolderNavigationService _folderNav = new();
+    private readonly ImageStartupDisplayMode _startupMode;
 
     private string _currentFilePath = string.Empty;
     private Image<Rgba32>? _originalImage;
@@ -36,9 +37,14 @@ public partial class ImageViewerWindow : Window
     private double _dragHOffset;
     private double _dragVOffset;
 
-    public ImageViewerWindow(string initialImagePath)
+    public ImageViewerWindow(string initialImagePath, ImageStartupDisplayMode startupMode = ImageStartupDisplayMode.FitToWindow)
     {
         InitializeComponent();
+        _startupMode = startupMode;
+        _fitToWindow = startupMode != ImageStartupDisplayMode.ActualResolution;
+        if (startupMode == ImageStartupDisplayMode.FitToScreen)
+            WindowState = WindowState.Maximized;
+
         SourceInitialized += (_, _) =>
             Win32Interop.ApplyModernWindowChrome(new WindowInteropHelper(this).Handle, ThemeManager.IsDarkThemeActive);
         Loaded += (_, _) => LoadImageFromFile(initialImagePath);
@@ -61,7 +67,8 @@ public partial class ImageViewerWindow : Window
             _originalImage = loaded;
             _workingImage = loaded.Clone();
             _isModified = false;
-            _fitToWindow = true;
+            _fitToWindow = _startupMode != ImageStartupDisplayMode.ActualResolution;
+            if (!_fitToWindow) _zoom = 1.0;
 
             _showCheckerboard = Path.GetExtension(filePath).ToLowerInvariant() is ".png" or ".webp" or ".gif" or ".ico";
             RefreshRenderedImage();

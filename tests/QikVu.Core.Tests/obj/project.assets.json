@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "targets": {
     "net7.0": {
       "Markdig/0.37.0": {
@@ -990,33 +990,33 @@
     ]
   },
   "packageFolders": {
-    "/Users/joey/.nuget/packages/": {}
+    "C:\\Users\\Brad Waller\\.nuget\\packages\\": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "/Users/joey/Dev/QikVu/tests/QikVu.Core.Tests/QikVu.Core.Tests.csproj",
+      "projectUniqueName": "C:\\Apps\\qikvu\\tests\\QikVu.Core.Tests\\QikVu.Core.Tests.csproj",
       "projectName": "QikVu.Core.Tests",
-      "projectPath": "/Users/joey/Dev/QikVu/tests/QikVu.Core.Tests/QikVu.Core.Tests.csproj",
-      "packagesPath": "/Users/joey/.nuget/packages/",
-      "outputPath": "/Users/joey/Dev/QikVu/tests/QikVu.Core.Tests/obj/",
+      "projectPath": "C:\\Apps\\qikvu\\tests\\QikVu.Core.Tests\\QikVu.Core.Tests.csproj",
+      "packagesPath": "C:\\Users\\Brad Waller\\.nuget\\packages\\",
+      "outputPath": "C:\\Apps\\qikvu\\tests\\QikVu.Core.Tests\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
-        "/Users/joey/.nuget/NuGet/NuGet.Config"
+        "C:\\Users\\Brad Waller\\AppData\\Roaming\\NuGet\\NuGet.Config"
       ],
       "originalTargetFrameworks": [
         "net7.0"
       ],
       "sources": {
-        "/usr/local/share/dotnet/library-packs": {},
         "https://api.nuget.org/v3/index.json": {}
       },
       "frameworks": {
         "net7.0": {
+          "framework": "net7.0",
           "targetAlias": "net7.0",
           "projectReferences": {
-            "/Users/joey/Dev/QikVu/src/QikVu.Core/QikVu.Core.csproj": {
-              "projectPath": "/Users/joey/Dev/QikVu/src/QikVu.Core/QikVu.Core.csproj"
+            "C:\\Apps\\qikvu\\src\\QikVu.Core\\QikVu.Core.csproj": {
+              "projectPath": "C:\\Apps\\qikvu\\src\\QikVu.Core\\QikVu.Core.csproj"
             }
           }
         }
@@ -1025,10 +1025,17 @@
         "warnAsError": [
           "NU1605"
         ]
-      }
+      },
+      "restoreAuditProperties": {
+        "enableAudit": "true",
+        "auditLevel": "low",
+        "auditMode": "direct"
+      },
+      "SdkAnalysisLevel": "11.0.100"
     },
     "frameworks": {
       "net7.0": {
+        "framework": "net7.0",
         "targetAlias": "net7.0",
         "dependencies": {
           "Microsoft.NET.Test.Sdk": {
@@ -1057,12 +1064,26 @@
         ],
         "assetTargetFallback": true,
         "warn": true,
+        "downloadDependencies": [
+          {
+            "name": "Microsoft.AspNetCore.App.Ref",
+            "version": "[7.0.20, 7.0.20]"
+          },
+          {
+            "name": "Microsoft.NETCore.App.Ref",
+            "version": "[7.0.20, 7.0.20]"
+          },
+          {
+            "name": "Microsoft.WindowsDesktop.App.Ref",
+            "version": "[7.0.20, 7.0.20]"
+          }
+        ],
         "frameworkReferences": {
           "Microsoft.NETCore.App": {
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "/usr/local/share/dotnet/sdk/7.0.201/RuntimeIdentifierGraph.json"
+        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\11.0.101\\RuntimeIdentifierGraph.json"
       }
     }
   }

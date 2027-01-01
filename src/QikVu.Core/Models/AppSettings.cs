@@ -9,6 +9,47 @@ public enum AppTheme
     Light = 2
 }
 
+public enum ImageStartupDisplayMode
+{
+    FitToWindow = 0,
+    FitToScreen = 1,
+    ActualResolution = 2
+}
+
+public static class ImageDisplayLayout
+{
+    public static (double Width, double Height, double Scale) CalculateDisplaySize(
+        int imageWidth,
+        int imageHeight,
+        double viewportWidth,
+        double viewportHeight,
+        ImageStartupDisplayMode mode,
+        double zoom = 1.0)
+    {
+        if (imageWidth <= 0 || imageHeight <= 0)
+            return (0, 0, 1.0);
+
+        double baseScale;
+        if (mode == ImageStartupDisplayMode.ActualResolution)
+        {
+            baseScale = 1.0;
+        }
+        else
+        {
+            double availW = Math.Max(1.0, viewportWidth);
+            double availH = Math.Max(1.0, viewportHeight);
+            baseScale = Math.Min(1.0, Math.Min(availW / imageWidth, availH / imageHeight));
+        }
+
+        double effectiveScale = Math.Max(0.05, baseScale * Math.Clamp(zoom, 0.05, 16.0));
+        return (
+            Math.Max(1.0, imageWidth * effectiveScale),
+            Math.Max(1.0, imageHeight * effectiveScale),
+            effectiveScale
+        );
+    }
+}
+
 public sealed class TriggerKeyBinding : IEquatable<TriggerKeyBinding>
 {
     public const int VkSpace = 0x20;
@@ -158,6 +199,7 @@ public sealed class AppSettings
     public bool ShowInfoCardForUnsupportedFiles { get; set; } = false;
     public bool StartWithWindows { get; set; } = false;
     public AppTheme Theme { get; set; } = AppTheme.System;
+    public ImageStartupDisplayMode ImageStartupMode { get; set; } = ImageStartupDisplayMode.FitToWindow;
     public double MaxPreviewScreenFraction { get; set; } = 0.78;
     public bool RememberWindowPosition { get; set; } = false;
     public double? LastWindowLeft { get; set; }
@@ -174,6 +216,7 @@ public sealed class AppSettings
         ShowInfoCardForUnsupportedFiles = ShowInfoCardForUnsupportedFiles,
         StartWithWindows = StartWithWindows,
         Theme = Theme,
+        ImageStartupMode = ImageStartupMode,
         MaxPreviewScreenFraction = MaxPreviewScreenFraction,
         RememberWindowPosition = RememberWindowPosition,
         LastWindowLeft = LastWindowLeft,

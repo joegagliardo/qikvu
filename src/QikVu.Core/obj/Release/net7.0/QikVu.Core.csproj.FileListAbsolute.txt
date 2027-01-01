@@ -10,3 +10,17 @@
 /Users/joey/Dev/QikVu/src/QikVu.Core/obj/Release/net7.0/refint/QikVu.Core.dll
 /Users/joey/Dev/QikVu/src/QikVu.Core/obj/Release/net7.0/QikVu.Core.pdb
 /Users/joey/Dev/QikVu/src/QikVu.Core/obj/Release/net7.0/ref/QikVu.Core.dll
+C:\Apps\qikvu\src\QikVu.Core\bin\Release\net7.0\QikVu.Core.deps.json
+C:\Apps\qikvu\src\QikVu.Core\bin\Release\net7.0\QikVu.Core.dll
+C:\Apps\qikvu\src\QikVu.Core\bin\Release\net7.0\QikVu.Core.pdb
+C:\Apps\qikvu\src\QikVu.Core\obj\Release\net7.0\QikVu.Core.csproj.AssemblyReference.cache
+C:\Apps\qikvu\src\QikVu.Core\obj\Release\net7.0\QikVu.Core.GeneratedMSBuildEditorConfig.editorconfig
+C:\Apps\qikvu\src\QikVu.Core\obj\Release\net7.0\QikVu.Core.AssemblyInfoInputs.cache
+C:\Apps\qikvu\src\QikVu.Core\obj\Release\net7.0\QikVu.Core.AssemblyInfo.cs
+C:\Apps\qikvu\src\QikVu.Core\obj\Release\net7.0\QikVu.Core.csproj.CoreCompileInputs.cache
+C:\Apps\qikvu\src\QikVu.Core\obj\Release\net7.0\QikVu.Core.sourcelink.json
+C:\Apps\qikvu\src\QikVu.Core\obj\Release\net7.0\QikVu.Core.dll
+C:\Apps\qikvu\src\QikVu.Core\obj\Release\net7.0\refint\QikVu.Core.dll
+C:\Apps\qikvu\src\QikVu.Core\obj\Release\net7.0\QikVu.Core.pdb
+C:\Apps\qikvu\src\QikVu.Core\obj\Release\net7.0\ref\QikVu.Core.dll
+C:\Apps\qikvu\src\QikVu.Core\obj\Release\net7.0\QikVu.Core.csproj.Up2Date

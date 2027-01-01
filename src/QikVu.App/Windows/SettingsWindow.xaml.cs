@@ -41,6 +41,7 @@ public partial class SettingsWindow : Window
         RememberPosCheck.IsChecked = s.RememberWindowPosition;
 
         ThemeCombo.SelectedIndex = (int)s.Theme;
+        ImageStartupModeCombo.SelectedIndex = (int)s.ImageStartupMode;
         MaxSizeSlider.Value = Math.Round(s.MaxPreviewScreenFraction * 100.0);
         MaxSizeLabel.Text = $"{(int)MaxSizeSlider.Value}%";
 
@@ -142,6 +143,7 @@ public partial class SettingsWindow : Window
         updated.ShowInfoCardForUnsupportedFiles = ShowInfoCardCheck.IsChecked == true;
         updated.RememberWindowPosition = RememberPosCheck.IsChecked == true;
         updated.Theme = (AppTheme)Math.Clamp(ThemeCombo.SelectedIndex, 0, 2);
+        updated.ImageStartupMode = (ImageStartupDisplayMode)Math.Clamp(ImageStartupModeCombo.SelectedIndex, 0, 2);
         updated.MaxPreviewScreenFraction = Math.Round(MaxSizeSlider.Value) / 100.0;
 
         updated.EnabledCategories = new PreviewCategorySettings

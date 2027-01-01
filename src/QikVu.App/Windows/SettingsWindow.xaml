@@ -70,6 +70,16 @@
                                 <ComboBoxItem Content="Light"/>
                             </ComboBox>
                         </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <TextBlock Text="Image Startup Size:" VerticalAlignment="Center" Width="130" FontSize="12.5"/>
+                            <ComboBox x:Name="ImageStartupModeCombo" Width="320">
+                                <ComboBoxItem Content="Fit to Preview Window (scaled to fit)"/>
+                                <ComboBoxItem Content="Fit to Screen (fill entire screen, scaled to fit)"/>
+                                <ComboBoxItem Content="Actual Resolution (100% native pixels)"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <TextBlock Text="Controls how pictures open in Quick Look and the Image Viewer—either scaled down to fill the entire screen/window or shown at full native resolution."
+                                   FontSize="11.5" TextWrapping="Wrap" Margin="130,0,0,12" Foreground="{DynamicResource ForegroundSecondaryBrush}"/>
                         <DockPanel Margin="0,0,0,4">
                             <TextBlock Text="Max preview window size (% of screen)" FontSize="12.5"/>
                             <TextBlock x:Name="MaxSizeLabel" Text="78%" HorizontalAlignment="Right" FontWeight="SemiBold"/>

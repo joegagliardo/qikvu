@@ -36,7 +36,7 @@ public partial class App : Application
         if (e.Args.Length >= 2 && e.Args[0].Equals("--viewer", StringComparison.OrdinalIgnoreCase) && File.Exists(e.Args[1]))
         {
             ShutdownMode = ShutdownMode.OnLastWindowClose;
-            new ImageViewerWindow(e.Args[1]).Show();
+            new ImageViewerWindow(e.Args[1], _settingsService.Current.ImageStartupMode).Show();
             return;
         }
 
@@ -139,7 +139,8 @@ public partial class App : Application
 
     private void OpenImageViewer(string imagePath)
     {
-        var viewer = new ImageViewerWindow(imagePath);
+        var mode = _settingsService?.Current.ImageStartupMode ?? ImageStartupDisplayMode.FitToWindow;
+        var viewer = new ImageViewerWindow(imagePath, mode);
         viewer.Show();
         viewer.Activate();
     }

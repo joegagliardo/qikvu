@@ -12,10 +12,10 @@ using System.Reflection;
 
 [assembly: System.Reflection.AssemblyCompanyAttribute("QikVu")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
-[assembly: System.Reflection.AssemblyDescriptionAttribute("macOS Quick Look-style file previewer and Preview-like image viewer for Windows E" +
-    "xplorer")]
+[assembly: System.Reflection.AssemblyDescriptionAttribute(("macOS Quick Look-style file previewer and Preview-like image viewer for Windows E" +
+    "xplorer"))]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+817e80a37fe894e60eeffc60af3d50f4e651f481")]
 [assembly: System.Reflection.AssemblyProductAttribute("QikVu")]
 [assembly: System.Reflection.AssemblyTitleAttribute("QikVu")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

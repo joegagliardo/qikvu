@@ -23,11 +23,13 @@ public sealed class ImagePreviewControl : UserControl, IPreviewControl
     private readonly ScrollViewer _scrollViewer;
     private readonly Border _checkerBorder;
     private readonly TextBlock _statusOverlay;
-    private readonly ScaleTransform _scaleTransform = new(1, 1);
 
     private readonly List<(BitmapSource frame, int delayMs)> _frames = new();
     private DispatcherTimer? _animTimer;
     private int _frameIndex;
+    private ImageStartupDisplayMode _displayMode;
+    private int _naturalWidth;
+    private int _naturalHeight;
     private double _zoom = 1.0;
     private WpfPoint? _dragOrigin;
     private double _dragHOffset;
@@ -36,15 +38,16 @@ public sealed class ImagePreviewControl : UserControl, IPreviewControl
     public event Action<string>? MetadataUpdated;
     public event Action<WpfSize>? PreferredSizeAvailable;
 
-    public ImagePreviewControl()
+    public ImagePreviewControl(ImageStartupDisplayMode displayMode = ImageStartupDisplayMode.FitToWindow)
     {
+        _displayMode = displayMode;
+
         var root = new Grid();
         _imageElement = new WpfImage
         {
-            Stretch = Stretch.Uniform,
+            Stretch = Stretch.Fill,
             HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            LayoutTransform = _scaleTransform
+            VerticalAlignment = VerticalAlignment.Center
         };
         RenderOptions.SetBitmapScalingMode(_imageElement, BitmapScalingMode.HighQuality);
 
@@ -58,12 +61,13 @@ public sealed class ImagePreviewControl : UserControl, IPreviewControl
 
         _scrollViewer = new ScrollViewer
         {
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
             Content = _checkerBorder,
             Background = Brushes.Transparent,
             Padding = new Thickness(12)
         };
+        _scrollViewer.SizeChanged += (_, _) => ApplyImageLayout();
         _scrollViewer.PreviewMouseWheel += OnPreviewMouseWheel;
         _scrollViewer.PreviewMouseLeftButtonDown += OnMouseDown;
         _scrollViewer.PreviewMouseMove += OnMouseMove;
@@ -122,11 +126,15 @@ public sealed class ImagePreviewControl : UserControl, IPreviewControl
             if (ct.IsCancellationRequested) return;
 
             _frames.AddRange(result.frames);
+            _naturalWidth = result.meta.Width;
+            _naturalHeight = result.meta.Height;
             _imageElement.Source = _frames[0].frame;
             _statusOverlay.Visibility = Visibility.Collapsed;
             _checkerBorder.Background = result.hasAlpha
                 ? WpfBitmapHelper.CreateCheckerboardBrush(ThemeManager.IsDarkThemeActive)
                 : Brushes.Transparent;
+
+            ApplyImageLayout();
 
             string animSuffix = result.meta.IsAnimated ? $" • {result.meta.FrameCount} frames" : "";
             MetadataUpdated?.Invoke($"{result.meta.DimensionsText} • {result.meta.FormatName} • {fileInfo.FormattedSize}{animSuffix}");
@@ -156,24 +164,48 @@ public sealed class ImagePreviewControl : UserControl, IPreviewControl
         _animTimer.Start();
     }
 
+    public void SetDisplayMode(ImageStartupDisplayMode mode)
+    {
+        _displayMode = mode;
+        _zoom = 1.0;
+        ApplyImageLayout();
+    }
+
+    private void ApplyImageLayout()
+    {
+        if (_naturalWidth <= 0 || _naturalHeight <= 0) return;
+
+        double availW = Math.Max(64, _scrollViewer.ActualWidth - 24);
+        double availH = Math.Max(64, _scrollViewer.ActualHeight - 24);
+
+        bool isFitAtBaseZoom = _displayMode != ImageStartupDisplayMode.ActualResolution && _zoom <= 1.001;
+        _scrollViewer.HorizontalScrollBarVisibility = isFitAtBaseZoom ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+        _scrollViewer.VerticalScrollBarVisibility = isFitAtBaseZoom ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+
+        var (w, h, _) = ImageDisplayLayout.CalculateDisplaySize(
+            _naturalWidth, _naturalHeight, availW, availH, _displayMode, _zoom);
+
+        _imageElement.Width = w;
+        _imageElement.Height = h;
+    }
+
     private void StopAnimation() { _animTimer?.Stop(); _animTimer = null; }
 
-    private void ResetZoom() { _zoom = 1.0; _scaleTransform.ScaleX = 1.0; _scaleTransform.ScaleY = 1.0; }
+    private void ResetZoom() { _zoom = 1.0; ApplyImageLayout(); }
 
     private void OnPreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (Keyboard.Modifiers == ModifierKeys.Control || _zoom > 1.0 || e.Delta > 0)
         {
             _zoom = Math.Clamp(_zoom * (e.Delta > 0 ? 1.15 : 1.0 / 1.15), 0.25, 10.0);
-            _scaleTransform.ScaleX = _zoom;
-            _scaleTransform.ScaleY = _zoom;
+            ApplyImageLayout();
             e.Handled = true;
         }
     }
 
     private void OnMouseDown(object sender, MouseButtonEventArgs e)
     {
-        if (_zoom <= 1.01) return;
+        if (_scrollViewer.ScrollableWidth <= 0 && _scrollViewer.ScrollableHeight <= 0) return;
         _dragOrigin = e.GetPosition(_scrollViewer);
         _dragHOffset = _scrollViewer.HorizontalOffset;
         _dragVOffset = _scrollViewer.VerticalOffset;

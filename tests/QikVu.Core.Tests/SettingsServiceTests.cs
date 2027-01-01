@@ -42,6 +42,7 @@ public sealed class SettingsServiceTests : IDisposable
             Shift = true
         };
         updated.Theme = AppTheme.Light;
+        updated.ImageStartupMode = ImageStartupDisplayMode.FitToScreen;
         updated.MaxPreviewScreenFraction = 0.85;
         updated.ShowInfoCardForUnsupportedFiles = true;
         updated.EnabledCategories.Video = false;
@@ -56,6 +57,7 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.Equal("Ctrl + Shift + F3", reloaded.Current.TriggerKey.DisplayText);
         Assert.True(reloaded.Current.TriggerKey.Matches(0x72, true, false, true, false));
         Assert.Equal(AppTheme.Light, reloaded.Current.Theme);
+        Assert.Equal(ImageStartupDisplayMode.FitToScreen, reloaded.Current.ImageStartupMode);
         Assert.Equal(0.85, reloaded.Current.MaxPreviewScreenFraction);
         Assert.True(reloaded.Current.ShowInfoCardForUnsupportedFiles);
         Assert.False(reloaded.Current.EnabledCategories.Video);
@@ -71,6 +73,45 @@ public sealed class SettingsServiceTests : IDisposable
     public void IsModifierVirtualKey_WorksCorrectly(int vk, bool expected)
     {
         Assert.Equal(expected, TriggerKeyBinding.IsModifierVirtualKey(vk));
+    }
+
+    [Fact]
+    public void ImageDisplayLayout_FitModesScaleDownOversizedImagesToViewport()
+    {
+        var (w, h, scale) = ImageDisplayLayout.CalculateDisplaySize(
+            imageWidth: 4000, imageHeight: 3000,
+            viewportWidth: 1920, viewportHeight: 1080,
+            mode: ImageStartupDisplayMode.FitToScreen);
+
+        Assert.Equal(0.36, scale, precision: 3);
+        Assert.Equal(1440, w, precision: 1);
+        Assert.Equal(1080, h, precision: 1);
+    }
+
+    [Fact]
+    public void ImageDisplayLayout_FitModesDoNotUpscaleSmallImages()
+    {
+        var (w, h, scale) = ImageDisplayLayout.CalculateDisplaySize(
+            imageWidth: 400, imageHeight: 300,
+            viewportWidth: 1920, viewportHeight: 1080,
+            mode: ImageStartupDisplayMode.FitToScreen);
+
+        Assert.Equal(1.0, scale, precision: 3);
+        Assert.Equal(400, w, precision: 1);
+        Assert.Equal(300, h, precision: 1);
+    }
+
+    [Fact]
+    public void ImageDisplayLayout_ActualResolutionKeepsNativeDimensions()
+    {
+        var (w, h, scale) = ImageDisplayLayout.CalculateDisplaySize(
+            imageWidth: 4000, imageHeight: 3000,
+            viewportWidth: 1920, viewportHeight: 1080,
+            mode: ImageStartupDisplayMode.ActualResolution);
+
+        Assert.Equal(1.0, scale, precision: 3);
+        Assert.Equal(4000, w, precision: 1);
+        Assert.Equal(3000, h, precision: 1);
     }
 
     public void Dispose()

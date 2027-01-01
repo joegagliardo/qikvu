@@ -1,13 +1,121 @@
 {
   "version": 2,
-  "dgSpecHash": "7AjrPcUNPlNuttBBvYjdhK4Sikj1SCUHAu4lEADMj6rrnTriYzkx7OusbhTSRejZsFi7KFWuOozSVoyvDvLQqw==",
+  "dgSpecHash": "U0s+mIFhu/U=",
   "success": true,
-  "projectFilePath": "/Users/joey/Dev/QikVu/src/QikVu.App/QikVu.App.csproj",
+  "projectFilePath": "C:\\apps\\qikvu\\src\\QikVu.App\\QikVu.App.csproj",
   "expectedPackageFiles": [
-    "/Users/joey/.nuget/packages/markdig/0.37.0/markdig.0.37.0.nupkg.sha512",
-    "/Users/joey/.nuget/packages/microsoft.web.webview2/1.0.2739.15/microsoft.web.webview2.1.0.2739.15.nupkg.sha512",
-    "/Users/joey/.nuget/packages/sixlabors.imagesharp/3.1.5/sixlabors.imagesharp.3.1.5.nupkg.sha512",
-    "/Users/joey/.nuget/packages/microsoft.windowsdesktop.app.ref/7.0.3/microsoft.windowsdesktop.app.ref.7.0.3.nupkg.sha512"
+    "C:\\Users\\Brad Waller\\.nuget\\packages\\markdig\\0.37.0\\markdig.0.37.0.nupkg.sha512",
+    "C:\\Users\\Brad Waller\\.nuget\\packages\\microsoft.net.illink.tasks\\11.0.1\\microsoft.net.illink.tasks.11.0.1.nupkg.sha512",
+    "C:\\Users\\Brad Waller\\.nuget\\packages\\microsoft.web.webview2\\1.0.2739.15\\microsoft.web.webview2.1.0.2739.15.nupkg.sha512",
+    "C:\\Users\\Brad Waller\\.nuget\\packages\\sixlabors.imagesharp\\3.1.5\\sixlabors.imagesharp.3.1.5.nupkg.sha512",
+    "C:\\Users\\Brad Waller\\.nuget\\packages\\microsoft.netcore.app.runtime.win-x64\\11.0.1\\microsoft.netcore.app.runtime.win-x64.11.0.1.nupkg.sha512",
+    "C:\\Users\\Brad Waller\\.nuget\\packages\\microsoft.windowsdesktop.app.runtime.win-x64\\11.0.1\\microsoft.windowsdesktop.app.runtime.win-x64.11.0.1.nupkg.sha512",
+    "C:\\Users\\Brad Waller\\.nuget\\packages\\microsoft.aspnetcore.app.runtime.win-x64\\11.0.1\\microsoft.aspnetcore.app.runtime.win-x64.11.0.1.nupkg.sha512"
   ],
-  "logs": []
+  "logs": [
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "Package 'SixLabors.ImageSharp' 3.1.5 has a known high severity vulnerability, https://github.com/advisories/GHSA-2cmq-823j-5qj8",
+      "projectPath": "C:\\apps\\qikvu\\src\\QikVu.App\\QikVu.App.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\apps\\qikvu\\src\\QikVu.App\\QikVu.App.csproj",
+      "libraryId": "SixLabors.ImageSharp",
+      "targetGraphs": [
+        "net11.0-windows",
+        "net11.0-windows/win-x64"
+      ]
+    },
+    {
+      "code": "NU1902",
+      "level": "Warning",
+      "message": "Package 'SixLabors.ImageSharp' 3.1.5 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-gwg2-r3hj-4w44",
+      "projectPath": "C:\\apps\\qikvu\\src\\QikVu.App\\QikVu.App.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\apps\\qikvu\\src\\QikVu.App\\QikVu.App.csproj",
+      "libraryId": "SixLabors.ImageSharp",
+      "targetGraphs": [
+        "net11.0-windows",
+        "net11.0-windows/win-x64"
+      ]
+    },
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "Package 'SixLabors.ImageSharp' 3.1.5 has a known high severity vulnerability, https://github.com/advisories/GHSA-j3p4-wp97-rph4",
+      "projectPath": "C:\\apps\\qikvu\\src\\QikVu.App\\QikVu.App.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\apps\\qikvu\\src\\QikVu.App\\QikVu.App.csproj",
+      "libraryId": "SixLabors.ImageSharp",
+      "targetGraphs": [
+        "net11.0-windows",
+        "net11.0-windows/win-x64"
+      ]
+    },
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "Package 'SixLabors.ImageSharp' 3.1.5 has a known high severity vulnerability, https://github.com/advisories/GHSA-j9gm-c75j-xc9q",
+      "projectPath": "C:\\apps\\qikvu\\src\\QikVu.App\\QikVu.App.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\apps\\qikvu\\src\\QikVu.App\\QikVu.App.csproj",
+      "libraryId": "SixLabors.ImageSharp",
+      "targetGraphs": [
+        "net11.0-windows",
+        "net11.0-windows/win-x64"
+      ]
+    },
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "Package 'SixLabors.ImageSharp' 3.1.5 has a known high severity vulnerability, https://github.com/advisories/GHSA-jjfr-hcj7-qf5w",
+      "projectPath": "C:\\apps\\qikvu\\src\\QikVu.App\\QikVu.App.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\apps\\qikvu\\src\\QikVu.App\\QikVu.App.csproj",
+      "libraryId": "SixLabors.ImageSharp",
+      "targetGraphs": [
+        "net11.0-windows",
+        "net11.0-windows/win-x64"
+      ]
+    },
+    {
+      "code": "NU1902",
+      "level": "Warning",
+      "message": "Package 'SixLabors.ImageSharp' 3.1.5 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-rxmq-m78w-7wmc",
+      "projectPath": "C:\\apps\\qikvu\\src\\QikVu.App\\QikVu.App.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\apps\\qikvu\\src\\QikVu.App\\QikVu.App.csproj",
+      "libraryId": "SixLabors.ImageSharp",
+      "targetGraphs": [
+        "net11.0-windows",
+        "net11.0-windows/win-x64"
+      ]
+    },
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "Package 'SixLabors.ImageSharp' 3.1.5 has a known high severity vulnerability, https://github.com/advisories/GHSA-v76p-62qx-wwq2",
+      "projectPath": "C:\\apps\\qikvu\\src\\QikVu.App\\QikVu.App.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\apps\\qikvu\\src\\QikVu.App\\QikVu.App.csproj",
+      "libraryId": "SixLabors.ImageSharp",
+      "targetGraphs": [
+        "net11.0-windows",
+        "net11.0-windows/win-x64"
+      ]
+    },
+    {
+      "code": "NU1902",
+      "level": "Warning",
+      "message": "Package 'SixLabors.ImageSharp' 3.1.5 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-wmxv-xphr-5c9g",
+      "projectPath": "C:\\apps\\qikvu\\src\\QikVu.App\\QikVu.App.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\apps\\qikvu\\src\\QikVu.App\\QikVu.App.csproj",
+      "libraryId": "SixLabors.ImageSharp",
+      "targetGraphs": [
+        "net11.0-windows",
+        "net11.0-windows/win-x64"
+      ]
+    }
+  ]
 }

@@ -42,6 +42,12 @@ public partial class QuickLookWindow : Window
         _fileTypeRegistry = fileTypeRegistry;
         _folderNav = folderNav;
         Topmost = true;
+
+        _settingsService.SettingsChanged += (_, updated) => Dispatcher.BeginInvoke(() =>
+        {
+            if (_activeControl is ImagePreviewControl imgCtrl)
+                imgCtrl.SetDisplayMode(updated.ImageStartupMode);
+        });
     }
 
     public async void ShowPreview(FilePreviewInfo fileInfo, IntPtr sourceExplorerHwnd)
@@ -70,6 +76,7 @@ public partial class QuickLookWindow : Window
         if (!IsVisible) return;
         SavePositionIfNeeded();
         CleanupActivePreview();
+        ExitFullscreen(restoreBounds: false);
         _isExplicitlyClosing = true;
         Hide();
         _isExplicitlyClosing = false;
@@ -102,15 +109,31 @@ public partial class QuickLookWindow : Window
         });
 
         PreviewHost.Content = control;
-        if (resizeWindow && !_isFullscreen)
-            ApplyPreferredSizeAndPosition(new Size(840, 600));
+        bool startFullScreenImage = fileInfo.Kind is PreviewKind.Image or PreviewKind.SvgImage
+            && _settingsService.Current.ImageStartupMode == ImageStartupDisplayMode.FitToScreen;
+
+        if (resizeWindow)
+        {
+            if (startFullScreenImage)
+            {
+                if (!_isFullscreen)
+                {
+                    ApplyPreferredSizeAndPosition(new Size(840, 600));
+                    EnterFullscreen();
+                }
+            }
+            else if (!_isFullscreen)
+            {
+                ApplyPreferredSizeAndPosition(new Size(840, 600));
+            }
+        }
 
         await control.LoadAsync(fileInfo, ct);
     }
 
-    private static IPreviewControl CreateControlForKind(PreviewKind kind) => kind switch
+    private IPreviewControl CreateControlForKind(PreviewKind kind) => kind switch
     {
-        PreviewKind.Image => new ImagePreviewControl(),
+        PreviewKind.Image => new ImagePreviewControl(_settingsService.Current.ImageStartupMode),
         PreviewKind.SvgImage or PreviewKind.Markdown or PreviewKind.Html or PreviewKind.Pdf => new WebPreviewControl(),
         PreviewKind.Text or PreviewKind.Code => new TextPreviewControl(),
         PreviewKind.Csv => new CsvPreviewControl(),
@@ -182,21 +205,33 @@ public partial class QuickLookWindow : Window
 
     private void ToggleFullscreen()
     {
+        if (!_isFullscreen) EnterFullscreen();
+        else ExitFullscreen(restoreBounds: true);
+    }
+
+    private void EnterFullscreen()
+    {
         if (!_isFullscreen)
-        {
             _restoreBounds = new Rect(Left, Top, Width, Height);
-            Rect work = GetTargetMonitorWorkArea();
-            OuterBorder.Margin = new Thickness(0);
-            OuterBorder.CornerRadius = new CornerRadius(0);
-            Left = work.Left; Top = work.Top; Width = work.Width; Height = work.Height;
-            _isFullscreen = true;
-        }
-        else
+
+        Rect work = GetTargetMonitorWorkArea();
+        OuterBorder.Margin = new Thickness(0);
+        OuterBorder.CornerRadius = new CornerRadius(0);
+        Left = work.Left; Top = work.Top; Width = work.Width; Height = work.Height;
+        _isFullscreen = true;
+    }
+
+    private void ExitFullscreen(bool restoreBounds)
+    {
+        if (!_isFullscreen) return;
+        OuterBorder.Margin = new Thickness(10);
+        OuterBorder.CornerRadius = new CornerRadius(12);
+        _isFullscreen = false;
+
+        if (restoreBounds && _restoreBounds.Width >= MinWidth && _restoreBounds.Height >= MinHeight)
         {
-            OuterBorder.Margin = new Thickness(10);
-            OuterBorder.CornerRadius = new CornerRadius(12);
-            Left = _restoreBounds.Left; Top = _restoreBounds.Top; Width = _restoreBounds.Width; Height = _restoreBounds.Height;
-            _isFullscreen = false;
+            Left = _restoreBounds.Left; Top = _restoreBounds.Top;
+            Width = _restoreBounds.Width; Height = _restoreBounds.Height;
         }
     }
 
