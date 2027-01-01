@@ -3,3 +3,4 @@
 2027-01-01T16:59:19.000Z [main]: When I compile the application to a released executable, it tells me I need to download the .NET 11 runtime. I do it and it continues to tell me the same thing. Please fix this error. 
 2027-01-01T17:09:24.000Z [main]: Build into the settings environment a methodology to be able to start up the picture in a reduced-size mode to fill the entire screen rather than the entire resolution. 
 2027-01-01T17:43:25.000Z [main]: Make it such that if I open a folder that has images in it, it gives me tiles so that I can select. Or if I select a number of images, I see the tiles for those images. 
+2027-01-01T18:58:07.000Z [main]: Increase the minor version by one for GitHub and check everything in and push it up to my repository 
