@@ -1,10 +1,10 @@
-using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 using QikVu.App.Native;
+using QikVu.App.Services;
 using QikVu.Core.Models;
 using QikVu.Core.Services;
 
@@ -117,12 +117,7 @@ public sealed class WebPreviewControl : UserControl, IPreviewControl
         {
             if (_webView is null)
             {
-                string userData = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "QikVu", "WebView2Cache");
-                Directory.CreateDirectory(userData);
-
-                var env = await CoreWebView2Environment.CreateAsync(null, userData);
+                var env = await WebViewEnvironmentHelper.GetSharedEnvironmentAsync();
                 if (ct.IsCancellationRequested) return;
 
                 _webView = new WebView2();
