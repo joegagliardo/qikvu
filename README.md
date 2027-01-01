@@ -65,3 +65,6 @@ dotnet test QikVu.sln
 - `src/QikVu.Core` — Cross-platform core library (settings persistence, file type registry, image resizing & multi-format export via SixLabors.ImageSharp + native ICO codec, Markdown/CSV/text reading, ZIP archive inspection, natural folder sorting).
 - `src/QikVu.App` — Windows WPF desktop application (`net7.0-windows`) with Win32 keyboard hook, Shell COM Explorer bridge, preview controls, Quick Look HUD window, Image Viewer window, Resize/Export dialogs, Settings window, and tray icon.
 - `tests/QikVu.Core.Tests` — xUnit unit tests covering file type detection, settings & trigger keys, image resizing & exporting across all 9 formats, text/Markdown/CSV parsing, archive inspection, and natural sorting.
+
+
+---------------------
