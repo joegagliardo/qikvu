@@ -24,6 +24,9 @@
                     CornerRadius="12,12,0,0" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
                 <DockPanel Margin="10,0,8,0">
                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BackToTilesButton" Content="⊞ Tiles" ToolTip="Back to image tiles (Backspace)"
+                                Style="{StaticResource ToolbarButtonStyle}" Padding="8,4" Margin="0,0,6,0" Visibility="Collapsed"
+                                Click="BackToTilesButton_Click"/>
                         <Button x:Name="PrevFileButton" Content="◀" ToolTip="Previous file (Left Arrow)"
                                 Style="{StaticResource ToolbarButtonStyle}" Padding="7,4" Click="PrevFileButton_Click"/>
                         <Button x:Name="NextFileButton" Content="▶" ToolTip="Next file (Right Arrow)"

@@ -90,6 +90,39 @@ public sealed class FileTypeRegistryTests : IDisposable
         Assert.Equal(PreviewKind.FolderInfo, _registry.Inspect(sub, new AppSettings { ShowInfoCardForUnsupportedFiles = true }).Kind);
     }
 
+    [Fact]
+    public void Inspect_FolderWithImages_ReturnsImageGallery()
+    {
+        var imgFolder = Path.Combine(_tempDir, "Photos");
+        Directory.CreateDirectory(imgFolder);
+        File.WriteAllText(Path.Combine(imgFolder, "img10.png"), "fake");
+        File.WriteAllText(Path.Combine(imgFolder, "img2.jpg"), "fake");
+        File.WriteAllText(Path.Combine(imgFolder, "notes.txt"), "fake");
+
+        var info = _registry.Inspect(imgFolder, new AppSettings());
+        Assert.Equal(PreviewKind.ImageGallery, info.Kind);
+        Assert.True(info.IsDirectory);
+
+        var nav = new FolderNavigationService(_registry);
+        var images = nav.GetImagesInDirectory(imgFolder);
+        Assert.Equal(2, images.Count);
+        Assert.Equal("img2.jpg", Path.GetFileName(images[0]));
+        Assert.Equal("img10.png", Path.GetFileName(images[1]));
+    }
+
+    [Fact]
+    public void CreateImageGalleryInfo_PreservesSelectedImagePaths()
+    {
+        var p1 = CreateFile("a.png");
+        var p2 = CreateFile("b.webp");
+
+        var info = FileTypeRegistry.CreateImageGalleryInfo(new[] { p1, p2 });
+        Assert.Equal(PreviewKind.ImageGallery, info.Kind);
+        Assert.Equal("2 Selected Images", info.FileName);
+        Assert.NotNull(info.GalleryImagePaths);
+        Assert.Equal(2, info.GalleryImagePaths!.Count);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_tempDir)) Directory.Delete(_tempDir, recursive: true);

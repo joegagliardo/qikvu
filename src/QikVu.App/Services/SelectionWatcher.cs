@@ -11,10 +11,10 @@ public sealed class SelectionWatcher : IDisposable
 {
     private readonly ExplorerBridge _explorerBridge;
     private readonly DispatcherTimer _timer;
-    private string? _lastPath;
+    private string? _lastSelectionKey;
     private IntPtr _trackedExplorerHwnd;
 
-    public event Action<string>? SelectionChanged;
+    public event Action<IReadOnlyList<string>>? SelectionChanged;
 
     public SelectionWatcher(ExplorerBridge explorerBridge)
     {
@@ -26,20 +26,23 @@ public sealed class SelectionWatcher : IDisposable
         _timer.Tick += OnTick;
     }
 
-    public void StartTracking(IntPtr explorerHwnd, string? initialPath)
+    public void StartTracking(IntPtr explorerHwnd, IReadOnlyList<string> initialPaths)
     {
         _trackedExplorerHwnd = explorerHwnd;
-        _lastPath = initialPath;
+        _lastSelectionKey = BuildSelectionKey(initialPaths);
         _timer.Start();
     }
 
-    public void UpdateCurrentPath(string? path) => _lastPath = path;
+    public void UpdateCurrentPaths(IReadOnlyList<string> paths) => _lastSelectionKey = BuildSelectionKey(paths);
 
     public void StopTracking()
     {
         _timer.Stop();
         _trackedExplorerHwnd = IntPtr.Zero;
     }
+
+    public static string BuildSelectionKey(IReadOnlyList<string> paths)
+        => paths.Count == 0 ? string.Empty : string.Join("|", paths);
 
     private void OnTick(object? sender, EventArgs e)
     {
@@ -52,11 +55,13 @@ public sealed class SelectionWatcher : IDisposable
         if (kind != ExplorerWindowKind.None)
             _trackedExplorerHwnd = fg;
 
-        string? selected = _explorerBridge.GetSelectedFilePath(targetHwnd);
-        if (!string.IsNullOrWhiteSpace(selected) &&
-            !string.Equals(selected, _lastPath, StringComparison.OrdinalIgnoreCase))
+        var selected = _explorerBridge.GetSelectedFilePaths(targetHwnd);
+        if (selected.Count == 0) return;
+
+        string key = BuildSelectionKey(selected);
+        if (!string.Equals(key, _lastSelectionKey, StringComparison.OrdinalIgnoreCase))
         {
-            _lastPath = selected;
+            _lastSelectionKey = key;
             SelectionChanged?.Invoke(selected);
         }
     }

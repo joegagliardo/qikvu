@@ -66,6 +66,40 @@ public sealed class FileTypeRegistry
 
     public static bool IsRasterImageExtension(string extension) => RasterImageExtensions.Contains(extension);
 
+    public static bool DirectoryHasRasterImages(string directoryPath)
+    {
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(directoryPath))
+            {
+                if (IsRasterImageExtension(Path.GetExtension(file)))
+                    return true;
+            }
+        }
+        catch { }
+
+        return false;
+    }
+
+    public static FilePreviewInfo CreateImageGalleryInfo(IReadOnlyList<string> imagePaths, string? title = null)
+    {
+        if (imagePaths is null || imagePaths.Count == 0)
+            throw new ArgumentException("At least one image path is required.", nameof(imagePaths));
+
+        string firstDir = Path.GetDirectoryName(imagePaths[0]) ?? imagePaths[0];
+        return new FilePreviewInfo
+        {
+            FullPath = firstDir,
+            FileName = string.IsNullOrWhiteSpace(title) ? $"{imagePaths.Count} Selected Images" : title,
+            Extension = string.Empty,
+            Kind = PreviewKind.ImageGallery,
+            IsDirectory = false,
+            SizeBytes = -1,
+            ContentTypeLabel = "Image Gallery",
+            GalleryImagePaths = imagePaths.ToArray()
+        };
+    }
+
     public FilePreviewInfo Inspect(string path, AppSettings? settings = null)
     {
         if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("Path cannot be empty.", nameof(path));
@@ -75,17 +109,20 @@ public sealed class FileTypeRegistry
         if (Directory.Exists(path))
         {
             var dirInfo = new DirectoryInfo(path);
+            bool hasImages = categories.Images && DirectoryHasRasterImages(dirInfo.FullName);
             return new FilePreviewInfo
             {
                 FullPath = dirInfo.FullName,
                 FileName = string.IsNullOrEmpty(dirInfo.Name) ? dirInfo.FullName : dirInfo.Name,
                 Extension = string.Empty,
-                Kind = settings.ShowInfoCardForUnsupportedFiles ? PreviewKind.FolderInfo : PreviewKind.Unsupported,
+                Kind = hasImages
+                    ? PreviewKind.ImageGallery
+                    : (settings.ShowInfoCardForUnsupportedFiles ? PreviewKind.FolderInfo : PreviewKind.Unsupported),
                 IsDirectory = true,
                 SizeBytes = -1,
                 CreatedUtc = dirInfo.CreationTimeUtc,
                 ModifiedUtc = dirInfo.LastWriteTimeUtc,
-                ContentTypeLabel = "Folder"
+                ContentTypeLabel = hasImages ? "Image Folder" : "Folder"
             };
         }
 

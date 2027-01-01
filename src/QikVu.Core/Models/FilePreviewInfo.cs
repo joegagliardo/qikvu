@@ -16,7 +16,8 @@ public enum PreviewKind
     Archive = 11,
     Font = 12,
     FolderInfo = 13,
-    FileInfo = 14
+    FileInfo = 14,
+    ImageGallery = 15
 }
 
 public sealed class FilePreviewInfo
@@ -31,6 +32,7 @@ public sealed class FilePreviewInfo
     public DateTime ModifiedUtc { get; init; }
     public string ContentTypeLabel { get; init; } = "File";
     public string? SyntaxLanguage { get; init; }
+    public IReadOnlyList<string>? GalleryImagePaths { get; init; }
 
     public bool IsKnownPreviewable => Kind is not (PreviewKind.Unsupported or PreviewKind.FileInfo or PreviewKind.FolderInfo);
 

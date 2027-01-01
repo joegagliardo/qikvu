@@ -61,12 +61,18 @@ public sealed class ExplorerBridge
         return false;
     }
 
-    public string? GetSelectedFilePath(IntPtr foregroundHwnd) => ClassifyWindow(foregroundHwnd) switch
+    public string? GetSelectedFilePath(IntPtr foregroundHwnd)
     {
-        ExplorerWindowKind.Explorer => GetSelectedPathFromExplorer(foregroundHwnd),
-        ExplorerWindowKind.Desktop => GetSelectedPathFromDesktop(),
-        ExplorerWindowKind.FileDialog => GetSelectedPathFromFileDialog(),
-        _ => null
+        var paths = GetSelectedFilePaths(foregroundHwnd);
+        return paths.Count > 0 ? paths[0] : null;
+    }
+
+    public IReadOnlyList<string> GetSelectedFilePaths(IntPtr foregroundHwnd) => ClassifyWindow(foregroundHwnd) switch
+    {
+        ExplorerWindowKind.Explorer => GetSelectedPathsFromExplorer(foregroundHwnd),
+        ExplorerWindowKind.Desktop => GetSelectedPathsFromDesktop(),
+        ExplorerWindowKind.FileDialog => GetSelectedPathFromFileDialog() is { } p ? new[] { p } : Array.Empty<string>(),
+        _ => Array.Empty<string>()
     };
 
     private static bool IsTextInputClass(string cls) =>
@@ -105,15 +111,15 @@ public sealed class ExplorerBridge
         return activeTab;
     }
 
-    private string? GetSelectedPathFromExplorer(IntPtr explorerHwnd)
+    private IReadOnlyList<string> GetSelectedPathsFromExplorer(IntPtr explorerHwnd)
     {
         object? shellWindowsObj = null;
         try
         {
             var type = Type.GetTypeFromCLSID(ShellComGuids.CLSID_ShellWindows);
-            if (type is null) return null;
+            if (type is null) return Array.Empty<string>();
             shellWindowsObj = Activator.CreateInstance(type);
-            if (shellWindowsObj is not IShellWindows shellWindows) return null;
+            if (shellWindowsObj is not IShellWindows shellWindows) return Array.Empty<string>();
 
             IntPtr activeTabHwnd = FindActiveExplorerTabHwnd(explorerHwnd);
             int count = shellWindows.Count;
@@ -132,8 +138,8 @@ public sealed class ExplorerBridge
                     if (activeTabHwnd != IntPtr.Zero && browser.GetWindow(out IntPtr tabHwnd) == 0 && tabHwnd != activeTabHwnd)
                         continue;
 
-                    var selected = ExtractSelectedPathFromBrowser(browser);
-                    if (!string.IsNullOrEmpty(selected)) return selected;
+                    var selected = ExtractSelectedPathsFromBrowser(browser);
+                    if (selected.Count > 0) return selected;
                 }
                 catch { }
                 finally
@@ -148,29 +154,29 @@ public sealed class ExplorerBridge
             if (shellWindowsObj is not null && Marshal.IsComObject(shellWindowsObj)) Marshal.ReleaseComObject(shellWindowsObj);
         }
 
-        return null;
+        return Array.Empty<string>();
     }
 
-    private string? GetSelectedPathFromDesktop()
+    private IReadOnlyList<string> GetSelectedPathsFromDesktop()
     {
         object? shellWindowsObj = null;
         object? desktopDispatch = null;
         try
         {
             var type = Type.GetTypeFromCLSID(ShellComGuids.CLSID_ShellWindows);
-            if (type is null) return null;
+            if (type is null) return Array.Empty<string>();
             shellWindowsObj = Activator.CreateInstance(type);
-            if (shellWindowsObj is not IShellWindows shellWindows) return null;
+            if (shellWindowsObj is not IShellWindows shellWindows) return Array.Empty<string>();
 
             object loc = CSIDL_DESKTOP;
             object empty = Type.Missing;
             desktopDispatch = shellWindows.FindWindowSW(ref loc, ref empty, SWC_DESKTOP, out _, SWFO_NEEDDISPATCH);
-            if (desktopDispatch is null) return null;
+            if (desktopDispatch is null) return Array.Empty<string>();
 
             var browser = TryGetShellBrowser(desktopDispatch);
-            return browser is null ? null : ExtractSelectedPathFromBrowser(browser);
+            return browser is null ? Array.Empty<string>() : ExtractSelectedPathsFromBrowser(browser);
         }
-        catch { return null; }
+        catch { return Array.Empty<string>(); }
         finally
         {
             if (desktopDispatch is not null && Marshal.IsComObject(desktopDispatch)) Marshal.ReleaseComObject(desktopDispatch);
@@ -217,37 +223,51 @@ public sealed class ExplorerBridge
         finally { Marshal.Release(ptr); }
     }
 
-    private static string? ExtractSelectedPathFromBrowser(IShellBrowser browser)
+    private static IReadOnlyList<string> ExtractSelectedPathsFromBrowser(IShellBrowser browser)
     {
         IShellView? shellView = null;
         IShellItemArray? itemArray = null;
-        IShellItem? shellItem = null;
         try
         {
-            if (browser.QueryActiveShellView(out shellView) != 0 || shellView is null) return null;
-            if (shellView is not IFolderView folderView) return null;
+            if (browser.QueryActiveShellView(out shellView) != 0 || shellView is null) return Array.Empty<string>();
+            if (shellView is not IFolderView folderView) return Array.Empty<string>();
 
             Guid iidArray = ShellComGuids.IID_IShellItemArray;
             if (folderView.Items(SVGIO_SELECTION, ref iidArray, out IntPtr arrayPtr) != 0 || arrayPtr == IntPtr.Zero)
-                return null;
+                return Array.Empty<string>();
 
             itemArray = (IShellItemArray)Marshal.GetObjectForIUnknown(arrayPtr);
             Marshal.Release(arrayPtr);
 
-            if (itemArray.GetCount(out uint count) != 0 || count == 0) return null;
-            if (itemArray.GetItemAt(0, out shellItem) != 0 || shellItem is null) return null;
+            if (itemArray.GetCount(out uint count) != 0 || count == 0) return Array.Empty<string>();
 
-            if (shellItem.GetDisplayName(SIGDN_FILESYSPATH, out string path) == 0 && !string.IsNullOrWhiteSpace(path))
-                return path;
+            var paths = new List<string>((int)Math.Min(count, 2048));
+            for (uint i = 0; i < count; i++)
+            {
+                IShellItem? shellItem = null;
+                try
+                {
+                    if (itemArray.GetItemAt(i, out shellItem) == 0 && shellItem is not null &&
+                        shellItem.GetDisplayName(SIGDN_FILESYSPATH, out string path) == 0 &&
+                        !string.IsNullOrWhiteSpace(path))
+                    {
+                        paths.Add(path);
+                    }
+                }
+                catch { }
+                finally
+                {
+                    if (shellItem is not null && Marshal.IsComObject(shellItem)) Marshal.ReleaseComObject(shellItem);
+                }
+            }
+
+            return paths;
         }
-        catch { return null; }
+        catch { return Array.Empty<string>(); }
         finally
         {
-            if (shellItem is not null && Marshal.IsComObject(shellItem)) Marshal.ReleaseComObject(shellItem);
             if (itemArray is not null && Marshal.IsComObject(itemArray)) Marshal.ReleaseComObject(itemArray);
             if (shellView is not null && Marshal.IsComObject(shellView)) Marshal.ReleaseComObject(shellView);
         }
-
-        return null;
     }
 }

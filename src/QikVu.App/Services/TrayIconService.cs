@@ -12,6 +12,7 @@ public sealed class TrayIconService : IDisposable
 
     public event Action? OpenSettingsRequested;
     public event Action? OpenImageFileRequested;
+    public event Action? OpenImageFolderRequested;
     public event Action? QuitRequested;
 
     public TrayIconService()
@@ -26,6 +27,10 @@ public sealed class TrayIconService : IDisposable
         var openImageItem = new ToolStripMenuItem("Open Image in QikVu Viewer...");
         openImageItem.Click += (_, _) => OpenImageFileRequested?.Invoke();
         menu.Items.Add(openImageItem);
+
+        var openFolderItem = new ToolStripMenuItem("Open Image Folder as Tiles...");
+        openFolderItem.Click += (_, _) => OpenImageFolderRequested?.Invoke();
+        menu.Items.Add(openFolderItem);
 
         var settingsItem = new ToolStripMenuItem("Settings...");
         settingsItem.Click += (_, _) => OpenSettingsRequested?.Invoke();

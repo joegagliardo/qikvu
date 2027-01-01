@@ -20,6 +20,9 @@ public partial class QuickLookWindow : Window
     private IPreviewControl? _activeControl;
     private CancellationTokenSource? _loadCts;
     private FilePreviewInfo? _currentFile;
+    private FilePreviewInfo? _activeGalleryContext;
+    private IReadOnlyList<string>? _activeGalleryPaths;
+    private string? _currentSelectionKey;
     private IntPtr _sourceExplorerHwnd;
     private bool _isFullscreen;
     private Rect _restoreBounds;
@@ -30,6 +33,7 @@ public partial class QuickLookWindow : Window
     public event Action? Dismissed;
 
     public string? CurrentFilePath => _currentFile?.FullPath;
+    public string? CurrentSelectionKey => _currentSelectionKey;
     public IntPtr WindowHandle => new WindowInteropHelper(this).Handle;
 
     public QuickLookWindow(
@@ -50,9 +54,10 @@ public partial class QuickLookWindow : Window
         });
     }
 
-    public async void ShowPreview(FilePreviewInfo fileInfo, IntPtr sourceExplorerHwnd)
+    public async void ShowPreview(FilePreviewInfo fileInfo, IntPtr sourceExplorerHwnd, string? selectionKey = null)
     {
         _sourceExplorerHwnd = sourceExplorerHwnd;
+        _currentSelectionKey = selectionKey ?? fileInfo.FullPath;
         bool wasVisible = IsVisible;
 
         if (!wasVisible)
@@ -62,13 +67,14 @@ public partial class QuickLookWindow : Window
             BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(120)));
         }
 
-        await LoadFileIntoViewAsync(fileInfo, resizeWindow: !wasVisible || !_isFullscreen);
+        await LoadFileIntoViewAsync(fileInfo, resizeWindow: !wasVisible || !_isFullscreen, preserveGalleryContext: false);
     }
 
-    public async void SwitchPreview(FilePreviewInfo fileInfo)
+    public async void SwitchPreview(FilePreviewInfo fileInfo, string? selectionKey = null)
     {
         if (!IsVisible) return;
-        await LoadFileIntoViewAsync(fileInfo, resizeWindow: false);
+        _currentSelectionKey = selectionKey ?? fileInfo.FullPath;
+        await LoadFileIntoViewAsync(fileInfo, resizeWindow: false, preserveGalleryContext: false);
     }
 
     public void Dismiss()
@@ -76,6 +82,9 @@ public partial class QuickLookWindow : Window
         if (!IsVisible) return;
         SavePositionIfNeeded();
         CleanupActivePreview();
+        _activeGalleryContext = null;
+        _activeGalleryPaths = null;
+        _currentSelectionKey = null;
         ExitFullscreen(restoreBounds: false);
         _isExplicitlyClosing = true;
         Hide();
@@ -83,17 +92,28 @@ public partial class QuickLookWindow : Window
         Dismissed?.Invoke();
     }
 
-    private async Task LoadFileIntoViewAsync(FilePreviewInfo fileInfo, bool resizeWindow)
+    private async Task LoadFileIntoViewAsync(FilePreviewInfo fileInfo, bool resizeWindow, bool preserveGalleryContext = false)
     {
         _loadCts?.Cancel();
         _loadCts?.Dispose();
         _loadCts = new CancellationTokenSource();
         var ct = _loadCts.Token;
 
+        if (!preserveGalleryContext)
+        {
+            _activeGalleryContext = null;
+            _activeGalleryPaths = null;
+        }
+
         _currentFile = fileInfo;
         FileNameText.Text = fileInfo.FileName;
-        MetaText.Text = $"{fileInfo.ContentTypeLabel} • {fileInfo.FormattedSize}";
+        MetaText.Text = fileInfo.Kind == PreviewKind.ImageGallery
+            ? fileInfo.ContentTypeLabel
+            : $"{fileInfo.ContentTypeLabel} • {fileInfo.FormattedSize}";
         OpenInImageViewerButton.Visibility = fileInfo.Kind == PreviewKind.Image
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        BackToTilesButton.Visibility = _activeGalleryContext is not null && fileInfo.Kind != PreviewKind.ImageGallery
             ? Visibility.Visible
             : Visibility.Collapsed;
 
@@ -131,17 +151,50 @@ public partial class QuickLookWindow : Window
         await control.LoadAsync(fileInfo, ct);
     }
 
-    private IPreviewControl CreateControlForKind(PreviewKind kind) => kind switch
+    private IPreviewControl CreateControlForKind(PreviewKind kind)
     {
-        PreviewKind.Image => new ImagePreviewControl(_settingsService.Current.ImageStartupMode),
-        PreviewKind.SvgImage or PreviewKind.Markdown or PreviewKind.Html or PreviewKind.Pdf => new WebPreviewControl(),
-        PreviewKind.Text or PreviewKind.Code => new TextPreviewControl(),
-        PreviewKind.Csv => new CsvPreviewControl(),
-        PreviewKind.Video or PreviewKind.Audio => new MediaPreviewControl(),
-        PreviewKind.Archive => new ArchivePreviewControl(),
-        PreviewKind.Font => new FontPreviewControl(),
-        _ => new FileInfoPreviewControl()
-    };
+        if (kind == PreviewKind.ImageGallery)
+        {
+            var gallery = new ImageGalleryPreviewControl(_folderNav);
+            gallery.TileSelected += OnGalleryTileSelected;
+            return gallery;
+        }
+
+        return kind switch
+        {
+            PreviewKind.Image => new ImagePreviewControl(_settingsService.Current.ImageStartupMode),
+            PreviewKind.SvgImage or PreviewKind.Markdown or PreviewKind.Html or PreviewKind.Pdf => new WebPreviewControl(),
+            PreviewKind.Text or PreviewKind.Code => new TextPreviewControl(),
+            PreviewKind.Csv => new CsvPreviewControl(),
+            PreviewKind.Video or PreviewKind.Audio => new MediaPreviewControl(),
+            PreviewKind.Archive => new ArchivePreviewControl(),
+            PreviewKind.Font => new FontPreviewControl(),
+            _ => new FileInfoPreviewControl()
+        };
+    }
+
+    private void OnGalleryTileSelected(string imagePath, IReadOnlyList<string> galleryPaths)
+    {
+        if (_currentFile is not null && _currentFile.Kind == PreviewKind.ImageGallery)
+        {
+            _activeGalleryContext = _currentFile;
+            _activeGalleryPaths = galleryPaths;
+        }
+
+        var imgInfo = _fileTypeRegistry.Inspect(imagePath, _settingsService.Current);
+        if (imgInfo.Kind != PreviewKind.Unsupported)
+            _ = LoadFileIntoViewAsync(imgInfo, resizeWindow: true, preserveGalleryContext: true);
+    }
+
+    private void ReturnToGallery()
+    {
+        if (_activeGalleryContext is null) return;
+        var galleryInfo = _activeGalleryContext;
+        bool wasFullscreen = _isFullscreen;
+        if (wasFullscreen && _settingsService.Current.ImageStartupMode == ImageStartupDisplayMode.FitToScreen)
+            ExitFullscreen(restoreBounds: true);
+        _ = LoadFileIntoViewAsync(galleryInfo, resizeWindow: !_isFullscreen, preserveGalleryContext: false);
+    }
 
     private void ApplyPreferredSizeAndPosition(Size preferred)
     {
@@ -196,11 +249,36 @@ public partial class QuickLookWindow : Window
     private void NavigateSibling(int delta)
     {
         if (_currentFile is null) return;
+
+        if (_activeGalleryPaths is { Count: > 1 } && _currentFile.Kind != PreviewKind.ImageGallery)
+        {
+            string normalized = System.IO.Path.GetFullPath(_currentFile.FullPath);
+            int idx = -1;
+            for (int i = 0; i < _activeGalleryPaths.Count; i++)
+            {
+                if (string.Equals(System.IO.Path.GetFullPath(_activeGalleryPaths[i]), normalized, StringComparison.OrdinalIgnoreCase))
+                {
+                    idx = i;
+                    break;
+                }
+            }
+
+            if (idx >= 0)
+            {
+                int nextIdx = (idx + delta) % _activeGalleryPaths.Count;
+                if (nextIdx < 0) nextIdx += _activeGalleryPaths.Count;
+                var nextGalleryImg = _fileTypeRegistry.Inspect(_activeGalleryPaths[nextIdx], _settingsService.Current);
+                if (nextGalleryImg.Kind != PreviewKind.Unsupported)
+                    _ = LoadFileIntoViewAsync(nextGalleryImg, resizeWindow: false, preserveGalleryContext: true);
+                return;
+            }
+        }
+
         string? next = _folderNav.GetAdjacentFile(_currentFile.FullPath, delta, _settingsService.Current);
         if (next is null) return;
         var nextInfo = _fileTypeRegistry.Inspect(next, _settingsService.Current);
         if (nextInfo.Kind != PreviewKind.Unsupported)
-            _ = LoadFileIntoViewAsync(nextInfo, resizeWindow: false);
+            _ = LoadFileIntoViewAsync(nextInfo, resizeWindow: false, preserveGalleryContext: false);
     }
 
     private void ToggleFullscreen()
@@ -273,6 +351,7 @@ public partial class QuickLookWindow : Window
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape && _settingsService.Current.CloseOnEscape) { Dismiss(); e.Handled = true; }
+        else if (e.Key == Key.Back && Keyboard.Modifiers == ModifierKeys.None && _activeGalleryContext is not null && _currentFile?.Kind != PreviewKind.ImageGallery) { ReturnToGallery(); e.Handled = true; }
         else if (e.Key == Key.Left && Keyboard.Modifiers == ModifierKeys.None) { NavigateSibling(-1); e.Handled = true; }
         else if (e.Key == Key.Right && Keyboard.Modifiers == ModifierKeys.None) { NavigateSibling(1); e.Handled = true; }
         else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.None) { ToggleFullscreen(); e.Handled = true; }
@@ -284,6 +363,7 @@ public partial class QuickLookWindow : Window
         if (!_isExplicitlyClosing && _settingsService.Current.CloseOnLostFocus) Dismiss();
     }
 
+    private void BackToTilesButton_Click(object sender, RoutedEventArgs e) => ReturnToGallery();
     private void PrevFileButton_Click(object sender, RoutedEventArgs e) => NavigateSibling(-1);
     private void NextFileButton_Click(object sender, RoutedEventArgs e) => NavigateSibling(1);
     private void OpenDefaultButton_Click(object sender, RoutedEventArgs e) => OpenWithDefaultApp();

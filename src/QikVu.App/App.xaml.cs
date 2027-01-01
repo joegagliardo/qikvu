@@ -73,6 +73,7 @@ public partial class App : Application
         _trayIcon.UpdateTriggerKeyLabel(_settingsService.Current.TriggerKey.DisplayText);
         _trayIcon.OpenSettingsRequested += () => Dispatcher.BeginInvoke(ShowSettingsWindow);
         _trayIcon.OpenImageFileRequested += () => Dispatcher.BeginInvoke(PromptOpenImageViewer);
+        _trayIcon.OpenImageFolderRequested += () => Dispatcher.BeginInvoke(PromptOpenImageFolder);
         _trayIcon.QuitRequested += () => Dispatcher.BeginInvoke(ShutdownApp);
         _trayIcon.ShowStartupBalloon(_settingsService.Current.TriggerKey.DisplayText);
 
@@ -105,36 +106,67 @@ public partial class App : Application
 
         if (_quickLookWindow.IsVisible && _settingsService.Current.CloseOnTriggerKeyAgain)
         {
-            string? selectedNow = _explorerBridge.ClassifyWindow(fg) != ExplorerWindowKind.None
-                ? _explorerBridge.GetSelectedFilePath(fg)
-                : _quickLookWindow.CurrentFilePath;
+            IReadOnlyList<string> selectedNow = _explorerBridge.ClassifyWindow(fg) != ExplorerWindowKind.None
+                ? _explorerBridge.GetSelectedFilePaths(fg)
+                : Array.Empty<string>();
 
-            if (string.IsNullOrEmpty(selectedNow) ||
-                string.Equals(selectedNow, _quickLookWindow.CurrentFilePath, StringComparison.OrdinalIgnoreCase))
+            string currentKey = selectedNow.Count > 0
+                ? SelectionWatcher.BuildSelectionKey(selectedNow)
+                : (_quickLookWindow.CurrentSelectionKey ?? string.Empty);
+
+            if (string.IsNullOrEmpty(currentKey) ||
+                string.Equals(currentKey, _quickLookWindow.CurrentSelectionKey, StringComparison.OrdinalIgnoreCase))
             {
                 _quickLookWindow.Dismiss();
                 return;
             }
         }
 
-        string? selectedPath = _explorerBridge.GetSelectedFilePath(fg);
-        if (string.IsNullOrWhiteSpace(selectedPath)) return;
+        var selectedPaths = _explorerBridge.GetSelectedFilePaths(fg);
+        if (selectedPaths.Count == 0) return;
 
-        var info = _fileTypeRegistry.Inspect(selectedPath, _settingsService.Current);
-        if (info.Kind == PreviewKind.Unsupported) return;
+        var info = ResolvePreviewForSelection(selectedPaths);
+        if (info is null || info.Kind == PreviewKind.Unsupported) return;
 
-        _quickLookWindow.ShowPreview(info, fg);
+        string selectionKey = SelectionWatcher.BuildSelectionKey(selectedPaths);
+        _quickLookWindow.ShowPreview(info, fg, selectionKey);
         if (_settingsService.Current.FollowExplorerSelection)
-            _selectionWatcher.StartTracking(fg, selectedPath);
+            _selectionWatcher.StartTracking(fg, selectedPaths);
     }
 
-    private void OnExplorerSelectionChanged(string newPath)
+    private void OnExplorerSelectionChanged(IReadOnlyList<string> newPaths)
     {
         if (_quickLookWindow is null || !_quickLookWindow.IsVisible || _fileTypeRegistry is null || _settingsService is null)
             return;
 
-        var info = _fileTypeRegistry.Inspect(newPath, _settingsService.Current);
-        if (info.Kind != PreviewKind.Unsupported) _quickLookWindow.SwitchPreview(info);
+        var info = ResolvePreviewForSelection(newPaths);
+        if (info is not null && info.Kind != PreviewKind.Unsupported)
+            _quickLookWindow.SwitchPreview(info, SelectionWatcher.BuildSelectionKey(newPaths));
+    }
+
+    private FilePreviewInfo? ResolvePreviewForSelection(IReadOnlyList<string> selectedPaths)
+    {
+        if (selectedPaths.Count == 0 || _fileTypeRegistry is null || _settingsService is null)
+            return null;
+
+        if (selectedPaths.Count == 1)
+            return _fileTypeRegistry.Inspect(selectedPaths[0], _settingsService.Current);
+
+        if (_settingsService.Current.EnabledCategories.Images)
+        {
+            var imagePaths = selectedPaths
+                .Where(p => File.Exists(p) && FileTypeRegistry.IsRasterImageExtension(Path.GetExtension(p)))
+                .OrderBy(p => p, NaturalFileNameComparer.Instance)
+                .ToList();
+
+            if (imagePaths.Count >= 2)
+                return FileTypeRegistry.CreateImageGalleryInfo(imagePaths);
+
+            if (imagePaths.Count == 1)
+                return _fileTypeRegistry.Inspect(imagePaths[0], _settingsService.Current);
+        }
+
+        return _fileTypeRegistry.Inspect(selectedPaths[0], _settingsService.Current);
     }
 
     private void OpenImageViewer(string imagePath)
@@ -153,6 +185,28 @@ public partial class App : Application
             Filter = "Image Files|*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp;*.tif;*.tiff;*.ico;*.tga;*.qoi|All Files|*.*"
         };
         if (dlg.ShowDialog() == true) OpenImageViewer(dlg.FileName);
+    }
+
+    private void PromptOpenImageFolder()
+    {
+        if (_quickLookWindow is null || _fileTypeRegistry is null || _settingsService is null) return;
+        using var dlg = new System.Windows.Forms.FolderBrowserDialog
+        {
+            Description = "Select a folder containing images to view as tiles",
+            UseDescriptionForTitle = true
+        };
+        if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK || string.IsNullOrWhiteSpace(dlg.SelectedPath))
+            return;
+
+        var info = _fileTypeRegistry.Inspect(dlg.SelectedPath, _settingsService.Current);
+        if (info.Kind == PreviewKind.ImageGallery)
+        {
+            _quickLookWindow.ShowPreview(info, IntPtr.Zero, dlg.SelectedPath);
+        }
+        else
+        {
+            MessageBox.Show("No supported images were found in the selected folder.", "QikVu", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
     }
 
     private void ShowSettingsWindow()

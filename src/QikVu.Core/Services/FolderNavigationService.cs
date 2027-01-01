@@ -11,6 +11,29 @@ public sealed class FolderNavigationService
         _registry = registry ?? new FileTypeRegistry();
     }
 
+    public IReadOnlyList<string> GetImagesInDirectory(string directoryPath)
+    {
+        if (string.IsNullOrWhiteSpace(directoryPath) || !Directory.Exists(directoryPath))
+            return Array.Empty<string>();
+
+        var results = new List<string>();
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(directoryPath))
+            {
+                if (FileTypeRegistry.IsRasterImageExtension(Path.GetExtension(file)))
+                    results.Add(file);
+            }
+        }
+        catch
+        {
+            return Array.Empty<string>();
+        }
+
+        results.Sort(NaturalFileNameComparer.Instance);
+        return results;
+    }
+
     public IReadOnlyList<string> GetSiblingPreviewableFiles(string currentFilePath, AppSettings? settings = null, bool imagesOnly = false)
     {
         if (string.IsNullOrWhiteSpace(currentFilePath))
