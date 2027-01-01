@@ -1,0 +1,12 @@
+/Users/joey/Dev/QikVu/src/QikVu.Core/obj/Debug/net7.0/QikVu.Core.csproj.AssemblyReference.cache
+/Users/joey/Dev/QikVu/src/QikVu.Core/obj/Debug/net7.0/QikVu.Core.GeneratedMSBuildEditorConfig.editorconfig
+/Users/joey/Dev/QikVu/src/QikVu.Core/obj/Debug/net7.0/QikVu.Core.AssemblyInfoInputs.cache
+/Users/joey/Dev/QikVu/src/QikVu.Core/obj/Debug/net7.0/QikVu.Core.AssemblyInfo.cs
+/Users/joey/Dev/QikVu/src/QikVu.Core/obj/Debug/net7.0/QikVu.Core.csproj.CoreCompileInputs.cache
+/Users/joey/Dev/QikVu/src/QikVu.Core/bin/Debug/net7.0/QikVu.Core.deps.json
+/Users/joey/Dev/QikVu/src/QikVu.Core/bin/Debug/net7.0/QikVu.Core.dll
+/Users/joey/Dev/QikVu/src/QikVu.Core/bin/Debug/net7.0/QikVu.Core.pdb
+/Users/joey/Dev/QikVu/src/QikVu.Core/obj/Debug/net7.0/QikVu.Core.dll
+/Users/joey/Dev/QikVu/src/QikVu.Core/obj/Debug/net7.0/refint/QikVu.Core.dll
+/Users/joey/Dev/QikVu/src/QikVu.Core/obj/Debug/net7.0/QikVu.Core.pdb
+/Users/joey/Dev/QikVu/src/QikVu.Core/obj/Debug/net7.0/ref/QikVu.Core.dll

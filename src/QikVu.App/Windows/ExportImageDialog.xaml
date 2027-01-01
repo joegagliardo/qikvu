@@ -1,0 +1,98 @@
+<Window x:Class="QikVu.App.Windows.ExportImageDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Export Image" Width="500" Height="560"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Background="{DynamicResource SurfaceBrush}"
+        Foreground="{DynamicResource ForegroundPrimaryBrush}">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+            <TextBlock Text="Export Image" FontSize="17" FontWeight="SemiBold"/>
+            <TextBlock x:Name="SourceSummaryText" FontSize="12.5" Margin="0,3,0,0" Foreground="{DynamicResource ForegroundSecondaryBrush}"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Margin="0,0,0,14">
+            <TextBlock Text="Format" FontSize="12" Margin="0,0,0,4" Foreground="{DynamicResource ForegroundSecondaryBrush}"/>
+            <ComboBox x:Name="FormatCombo" SelectionChanged="FormatCombo_SelectionChanged" DisplayMemberPath="DisplayName"/>
+            <TextBlock x:Name="FormatDescriptionText" FontSize="11.5" Margin="0,4,0,0" Foreground="{DynamicResource ForegroundSecondaryBrush}"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Margin="0,0,0,14">
+            <StackPanel x:Name="QualityPanel" Visibility="Collapsed" Margin="0,0,0,10">
+                <DockPanel Margin="0,0,0,4">
+                    <TextBlock Text="Quality" FontSize="12" Foreground="{DynamicResource ForegroundSecondaryBrush}"/>
+                    <TextBlock x:Name="QualityValueText" Text="90%" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold"/>
+                </DockPanel>
+                <Slider x:Name="QualitySlider" Minimum="10" Maximum="100" Value="90" ValueChanged="OptionChanged"/>
+            </StackPanel>
+
+            <CheckBox x:Name="WebpLosslessCheck" Content="Lossless WebP compression" Visibility="Collapsed" Margin="0,0,0,8"
+                      Foreground="{DynamicResource ForegroundPrimaryBrush}" Checked="OptionChanged" Unchecked="OptionChanged"/>
+
+            <StackPanel x:Name="PngCompressionPanel" Visibility="Collapsed" Margin="0,0,0,10">
+                <DockPanel Margin="0,0,0,4">
+                    <TextBlock Text="PNG Compression Level (0–9)" FontSize="12" Foreground="{DynamicResource ForegroundSecondaryBrush}"/>
+                    <TextBlock x:Name="PngCompValueText" Text="6" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold"/>
+                </DockPanel>
+                <Slider x:Name="PngCompSlider" Minimum="0" Maximum="9" Value="6" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="OptionChanged"/>
+            </StackPanel>
+
+            <StackPanel x:Name="AlphaBgPanel" Visibility="Collapsed" Orientation="Horizontal" Margin="0,0,0,8">
+                <TextBlock Text="Transparency Fill:" VerticalAlignment="Center" FontSize="12" Margin="0,0,10,0" Foreground="{DynamicResource ForegroundSecondaryBrush}"/>
+                <ComboBox x:Name="BgColorCombo" Width="155" SelectionChanged="OptionChanged">
+                    <ComboBoxItem Content="White (#FFFFFF)" Tag="#FFFFFF" IsSelected="True"/>
+                    <ComboBoxItem Content="Black (#000000)" Tag="#000000"/>
+                    <ComboBoxItem Content="Gray (#808080)" Tag="#808080"/>
+                </ComboBox>
+            </StackPanel>
+
+            <CheckBox x:Name="IcoMultiSizeCheck" Content="Multi-resolution icon sizes (16–256 px)" IsChecked="True"
+                      Visibility="Collapsed" Margin="0,0,0,8" Foreground="{DynamicResource ForegroundPrimaryBrush}"
+                      Checked="OptionChanged" Unchecked="OptionChanged"/>
+        </StackPanel>
+
+        <Border Grid.Row="3" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,14">
+            <StackPanel>
+                <CheckBox x:Name="ResizeOnExportCheck" Content="Resize during export" Foreground="{DynamicResource ForegroundPrimaryBrush}"
+                          Checked="ResizeOnExportCheck_Changed" Unchecked="ResizeOnExportCheck_Changed"/>
+                <Grid x:Name="ResizeFieldsGrid" IsEnabled="False" Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Width (px)" FontSize="11.5" Foreground="{DynamicResource ForegroundSecondaryBrush}"/>
+                        <TextBox x:Name="ExportWidthBox" Style="{StaticResource ModernTextBoxStyle}" TextChanged="ExportWidthBox_TextChanged"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Height (px)" FontSize="11.5" Foreground="{DynamicResource ForegroundSecondaryBrush}"/>
+                        <TextBox x:Name="ExportHeightBox" Style="{StaticResource ModernTextBoxStyle}" TextChanged="ExportHeightBox_TextChanged"/>
+                    </StackPanel>
+                    <CheckBox x:Name="ExportLockAspect" Grid.Column="4" Content="Lock ratio" IsChecked="True" VerticalAlignment="Bottom"
+                              Margin="0,0,0,6" Foreground="{DynamicResource ForegroundPrimaryBrush}"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="4" Background="{DynamicResource CanvasBrush}" CornerRadius="8" Padding="12,10">
+            <DockPanel>
+                <TextBlock Text="Estimated output size:" VerticalAlignment="Center" FontSize="12.5" Foreground="{DynamicResource ForegroundSecondaryBrush}"/>
+                <TextBlock x:Name="EstimatedSizeText" Text="Calculating..." HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="13.5" FontWeight="SemiBold"/>
+            </DockPanel>
+        </Border>
+
+        <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="Cancel" Style="{StaticResource SecondaryButtonStyle}" Width="88" Margin="0,0,8,0" IsCancel="True"/>
+            <Button x:Name="ExportButton" Content="Export As..." Style="{StaticResource AccentButtonStyle}" Width="120" IsDefault="True" Click="ExportButton_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

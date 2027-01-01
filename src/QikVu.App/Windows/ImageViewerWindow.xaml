@@ -1,0 +1,102 @@
+<Window x:Class="QikVu.App.Windows.ImageViewerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="QikVu Image Viewer" Width="1060" Height="740" MinWidth="640" MinHeight="440"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource CanvasBrush}"
+        Foreground="{DynamicResource ForegroundPrimaryBrush}"
+        PreviewKeyDown="Window_PreviewKeyDown">
+
+    <DockPanel>
+        <Menu DockPanel.Dock="Top" Background="{DynamicResource TitleBarBrush}" Foreground="{DynamicResource ForegroundPrimaryBrush}" Padding="4,2">
+            <MenuItem Header="_File">
+                <MenuItem Header="_Open Image..." InputGestureText="Ctrl+O" Click="OpenImage_Click"/>
+                <MenuItem Header="Reveal in _Explorer" Click="RevealInExplorer_Click"/>
+                <Separator/>
+                <MenuItem Header="_Export Image..." InputGestureText="Ctrl+E" Click="ExportImage_Click"/>
+                <MenuItem Header="_Copy Image" InputGestureText="Ctrl+C" Click="CopyImage_Click"/>
+                <Separator/>
+                <MenuItem Header="_Close" InputGestureText="Ctrl+W" Click="CloseWindow_Click"/>
+            </MenuItem>
+            <MenuItem Header="_View">
+                <MenuItem Header="Zoom _In" InputGestureText="Ctrl++" Click="ZoomIn_Click"/>
+                <MenuItem Header="Zoom _Out" InputGestureText="Ctrl+-" Click="ZoomOut_Click"/>
+                <MenuItem Header="_Actual Size (100%)" InputGestureText="Ctrl+0" Click="ZoomActual_Click"/>
+                <MenuItem Header="Zoom to _Fit" InputGestureText="Ctrl+9" Click="ZoomFit_Click"/>
+                <Separator/>
+                <MenuItem Header="Toggle Transparency _Checkerboard" Click="ToggleCheckerboard_Click"/>
+                <MenuItem Header="Show _Inspector" InputGestureText="Ctrl+I" Click="ToggleInspector_Click"/>
+            </MenuItem>
+            <MenuItem Header="_Tools">
+                <MenuItem Header="_Resize Image..." InputGestureText="Ctrl+Shift+R" Click="ResizeImage_Click"/>
+                <MenuItem Header="_Export to Format..." InputGestureText="Ctrl+E" Click="ExportImage_Click"/>
+                <Separator/>
+                <MenuItem Header="Rotate _Left (90° CCW)" InputGestureText="Ctrl+L" Click="RotateLeft_Click"/>
+                <MenuItem Header="Rotate _Right (90° CW)" InputGestureText="Ctrl+R" Click="RotateRight_Click"/>
+                <MenuItem Header="Flip _Horizontal" Click="FlipHorizontal_Click"/>
+                <MenuItem Header="Flip _Vertical" Click="FlipVertical_Click"/>
+                <Separator/>
+                <MenuItem Header="Revert to _Original" Click="RevertOriginal_Click"/>
+            </MenuItem>
+        </Menu>
+
+        <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="0,1,0,1" Padding="10,6">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="◀" ToolTip="Previous image" Style="{StaticResource ToolbarButtonStyle}" Click="PrevImage_Click"/>
+                    <Button Content="▶" ToolTip="Next image" Style="{StaticResource ToolbarButtonStyle}" Margin="2,0,10,0" Click="NextImage_Click"/>
+                    <Button Content="−" ToolTip="Zoom Out" Style="{StaticResource ToolbarButtonStyle}" Padding="10,4" Click="ZoomOut_Click"/>
+                    <TextBlock x:Name="ZoomPercentText" Text="Fit" Width="54" TextAlignment="Center" VerticalAlignment="Center" FontSize="12.5"/>
+                    <Button Content="+" ToolTip="Zoom In" Style="{StaticResource ToolbarButtonStyle}" Padding="10,4" Click="ZoomIn_Click"/>
+                    <Button Content="Fit" ToolTip="Zoom to Fit (Ctrl+9)" Style="{StaticResource ToolbarButtonStyle}" Margin="4,0,0,0" Click="ZoomFit_Click"/>
+                    <Button Content="100%" ToolTip="Actual Size (Ctrl+0)" Style="{StaticResource ToolbarButtonStyle}" Margin="2,0,10,0" Click="ZoomActual_Click"/>
+                    <Button Content="↺" ToolTip="Rotate Left" Style="{StaticResource ToolbarButtonStyle}" Click="RotateLeft_Click"/>
+                    <Button Content="↻" ToolTip="Rotate Right" Style="{StaticResource ToolbarButtonStyle}" Click="RotateRight_Click"/>
+                    <Button Content="▦" ToolTip="Checkerboard" Style="{StaticResource ToolbarButtonStyle}" Margin="4,0,0,0" Click="ToggleCheckerboard_Click"/>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="RevertButton" Content="Revert" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,6,0" Visibility="Collapsed" Click="RevertOriginal_Click"/>
+                    <Button Content="Resize..." Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="ResizeImage_Click"/>
+                    <Button Content="Export..." Style="{StaticResource AccentButtonStyle}" Margin="0,0,8,0" Click="ExportImage_Click"/>
+                    <Button Content="ℹ Inspector" Style="{StaticResource ToolbarButtonStyle}" Click="ToggleInspector_Click"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="0,1,0,0" Padding="14,6">
+            <DockPanel>
+                <TextBlock x:Name="StatusLeftText" FontSize="12" Foreground="{DynamicResource ForegroundSecondaryBrush}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="StatusModifiedText" Text="Modified — click Export to save" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed"/>
+            </DockPanel>
+        </Border>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <ScrollViewer x:Name="ImageScrollViewer" Grid.Column="0" Background="{DynamicResource CanvasBrush}"
+                          HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                          PreviewMouseWheel="ImageScrollViewer_PreviewMouseWheel"
+                          PreviewMouseLeftButtonDown="ImageScrollViewer_MouseDown"
+                          PreviewMouseMove="ImageScrollViewer_MouseMove"
+                          PreviewMouseLeftButtonUp="ImageScrollViewer_MouseUp"
+                          SizeChanged="ImageScrollViewer_SizeChanged">
+                <Border x:Name="CanvasFrame" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20">
+                    <Image x:Name="MainImage" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Border>
+            </ScrollViewer>
+
+            <Border x:Name="InspectorPanel" Grid.Column="1" Width="265" Visibility="Collapsed"
+                    Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1,0,0,0" Padding="16">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="InspectorStack"/>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>

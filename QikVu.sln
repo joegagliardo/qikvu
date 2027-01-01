@@ -1,0 +1,30 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QikVu.Core", "src\QikVu.Core\QikVu.Core.csproj", "{B7E1A421-3C42-4D9A-9A01-112233445501}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QikVu.App", "src\QikVu.App\QikVu.App.csproj", "{B7E1A421-3C42-4D9A-9A01-112233445502}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QikVu.Core.Tests", "tests\QikVu.Core.Tests\QikVu.Core.Tests.csproj", "{B7E1A421-3C42-4D9A-9A01-112233445503}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B7E1A421-3C42-4D9A-9A01-112233445501}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B7E1A421-3C42-4D9A-9A01-112233445501}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B7E1A421-3C42-4D9A-9A01-112233445501}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B7E1A421-3C42-4D9A-9A01-112233445501}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B7E1A421-3C42-4D9A-9A01-112233445502}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B7E1A421-3C42-4D9A-9A01-112233445502}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B7E1A421-3C42-4D9A-9A01-112233445502}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B7E1A421-3C42-4D9A-9A01-112233445502}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B7E1A421-3C42-4D9A-9A01-112233445503}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B7E1A421-3C42-4D9A-9A01-112233445503}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B7E1A421-3C42-4D9A-9A01-112233445503}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B7E1A421-3C42-4D9A-9A01-112233445503}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

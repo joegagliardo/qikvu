@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "dgSpecHash": "7AjrPcUNPlNuttBBvYjdhK4Sikj1SCUHAu4lEADMj6rrnTriYzkx7OusbhTSRejZsFi7KFWuOozSVoyvDvLQqw==",
+  "success": true,
+  "projectFilePath": "/Users/joey/Dev/QikVu/src/QikVu.App/QikVu.App.csproj",
+  "expectedPackageFiles": [
+    "/Users/joey/.nuget/packages/markdig/0.37.0/markdig.0.37.0.nupkg.sha512",
+    "/Users/joey/.nuget/packages/microsoft.web.webview2/1.0.2739.15/microsoft.web.webview2.1.0.2739.15.nupkg.sha512",
+    "/Users/joey/.nuget/packages/sixlabors.imagesharp/3.1.5/sixlabors.imagesharp.3.1.5.nupkg.sha512",
+    "/Users/joey/.nuget/packages/microsoft.windowsdesktop.app.ref/7.0.3/microsoft.windowsdesktop.app.ref.7.0.3.nupkg.sha512"
+  ],
+  "logs": []
+}

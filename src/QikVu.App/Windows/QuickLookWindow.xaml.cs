@@ -1,0 +1,281 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media.Animation;
+using QikVu.App.Controls;
+using QikVu.App.Native;
+using QikVu.Core.Models;
+using QikVu.Core.Services;
+
+namespace QikVu.App.Windows;
+
+public partial class QuickLookWindow : Window
+{
+    private readonly SettingsService _settingsService;
+    private readonly FileTypeRegistry _fileTypeRegistry;
+    private readonly FolderNavigationService _folderNav;
+
+    private IPreviewControl? _activeControl;
+    private CancellationTokenSource? _loadCts;
+    private FilePreviewInfo? _currentFile;
+    private IntPtr _sourceExplorerHwnd;
+    private bool _isFullscreen;
+    private Rect _restoreBounds;
+    private bool _isExplicitlyClosing;
+
+    public event Action<string>? OpenInImageViewerRequested;
+    public event Action? OpenSettingsRequested;
+    public event Action? Dismissed;
+
+    public string? CurrentFilePath => _currentFile?.FullPath;
+    public IntPtr WindowHandle => new WindowInteropHelper(this).Handle;
+
+    public QuickLookWindow(
+        SettingsService settingsService,
+        FileTypeRegistry fileTypeRegistry,
+        FolderNavigationService folderNav)
+    {
+        InitializeComponent();
+        _settingsService = settingsService;
+        _fileTypeRegistry = fileTypeRegistry;
+        _folderNav = folderNav;
+        Topmost = true;
+    }
+
+    public async void ShowPreview(FilePreviewInfo fileInfo, IntPtr sourceExplorerHwnd)
+    {
+        _sourceExplorerHwnd = sourceExplorerHwnd;
+        bool wasVisible = IsVisible;
+
+        if (!wasVisible)
+        {
+            Opacity = 0;
+            Show();
+            BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(120)));
+        }
+
+        await LoadFileIntoViewAsync(fileInfo, resizeWindow: !wasVisible || !_isFullscreen);
+    }
+
+    public async void SwitchPreview(FilePreviewInfo fileInfo)
+    {
+        if (!IsVisible) return;
+        await LoadFileIntoViewAsync(fileInfo, resizeWindow: false);
+    }
+
+    public void Dismiss()
+    {
+        if (!IsVisible) return;
+        SavePositionIfNeeded();
+        CleanupActivePreview();
+        _isExplicitlyClosing = true;
+        Hide();
+        _isExplicitlyClosing = false;
+        Dismissed?.Invoke();
+    }
+
+    private async Task LoadFileIntoViewAsync(FilePreviewInfo fileInfo, bool resizeWindow)
+    {
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+        _loadCts = new CancellationTokenSource();
+        var ct = _loadCts.Token;
+
+        _currentFile = fileInfo;
+        FileNameText.Text = fileInfo.FileName;
+        MetaText.Text = $"{fileInfo.ContentTypeLabel} • {fileInfo.FormattedSize}";
+        OpenInImageViewerButton.Visibility = fileInfo.Kind == PreviewKind.Image
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        CleanupActivePreview();
+
+        IPreviewControl control = CreateControlForKind(fileInfo.Kind);
+        _activeControl = control;
+        control.MetadataUpdated += meta => Dispatcher.Invoke(() => MetaText.Text = meta);
+        control.PreferredSizeAvailable += prefSize => Dispatcher.Invoke(() =>
+        {
+            if (!_isFullscreen && resizeWindow)
+                ApplyPreferredSizeAndPosition(prefSize);
+        });
+
+        PreviewHost.Content = control;
+        if (resizeWindow && !_isFullscreen)
+            ApplyPreferredSizeAndPosition(new Size(840, 600));
+
+        await control.LoadAsync(fileInfo, ct);
+    }
+
+    private static IPreviewControl CreateControlForKind(PreviewKind kind) => kind switch
+    {
+        PreviewKind.Image => new ImagePreviewControl(),
+        PreviewKind.SvgImage or PreviewKind.Markdown or PreviewKind.Html or PreviewKind.Pdf => new WebPreviewControl(),
+        PreviewKind.Text or PreviewKind.Code => new TextPreviewControl(),
+        PreviewKind.Csv => new CsvPreviewControl(),
+        PreviewKind.Video or PreviewKind.Audio => new MediaPreviewControl(),
+        PreviewKind.Archive => new ArchivePreviewControl(),
+        PreviewKind.Font => new FontPreviewControl(),
+        _ => new FileInfoPreviewControl()
+    };
+
+    private void ApplyPreferredSizeAndPosition(Size preferred)
+    {
+        Rect workArea = GetTargetMonitorWorkArea();
+        double maxFrac = Math.Clamp(_settingsService.Current.MaxPreviewScreenFraction, 0.45, 0.96);
+        double maxW = workArea.Width * maxFrac;
+        double maxH = workArea.Height * maxFrac;
+
+        double w = preferred.Width, h = preferred.Height;
+        if (w > maxW || h > maxH)
+        {
+            double scale = Math.Min(maxW / Math.Max(1, w), maxH / Math.Max(1, h));
+            w *= scale;
+            h *= scale;
+        }
+
+        Width = Math.Clamp(w, MinWidth, maxW);
+        Height = Math.Clamp(h, MinHeight, maxH);
+
+        var settings = _settingsService.Current;
+        if (settings.RememberWindowPosition && settings.LastWindowLeft.HasValue && settings.LastWindowTop.HasValue)
+        {
+            Left = Math.Clamp(settings.LastWindowLeft.Value, workArea.Left, workArea.Right - Width);
+            Top = Math.Clamp(settings.LastWindowTop.Value, workArea.Top, workArea.Bottom - Height);
+        }
+        else
+        {
+            Left = workArea.Left + (workArea.Width - Width) / 2.0;
+            Top = workArea.Top + (workArea.Height - Height) / 2.0;
+        }
+    }
+
+    private Rect GetTargetMonitorWorkArea()
+    {
+        IntPtr refHwnd = _sourceExplorerHwnd != IntPtr.Zero ? _sourceExplorerHwnd : WindowHandle;
+        IntPtr monitor = Win32Interop.MonitorFromWindow(refHwnd, Win32Interop.MONITOR_DEFAULTTONEAREST);
+        var mi = new Win32Interop.MONITORINFO { cbSize = Marshal.SizeOf<Win32Interop.MONITORINFO>() };
+        if (monitor != IntPtr.Zero && Win32Interop.GetMonitorInfo(monitor, ref mi))
+        {
+            var source = PresentationSource.FromVisual(this);
+            double dpiX = source?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
+            double dpiY = source?.CompositionTarget?.TransformToDevice.M22 ?? 1.0;
+            return new Rect(
+                mi.rcWork.Left / dpiX, mi.rcWork.Top / dpiY,
+                (mi.rcWork.Right - mi.rcWork.Left) / dpiX,
+                (mi.rcWork.Bottom - mi.rcWork.Top) / dpiY);
+        }
+
+        return SystemParameters.WorkArea;
+    }
+
+    private void NavigateSibling(int delta)
+    {
+        if (_currentFile is null) return;
+        string? next = _folderNav.GetAdjacentFile(_currentFile.FullPath, delta, _settingsService.Current);
+        if (next is null) return;
+        var nextInfo = _fileTypeRegistry.Inspect(next, _settingsService.Current);
+        if (nextInfo.Kind != PreviewKind.Unsupported)
+            _ = LoadFileIntoViewAsync(nextInfo, resizeWindow: false);
+    }
+
+    private void ToggleFullscreen()
+    {
+        if (!_isFullscreen)
+        {
+            _restoreBounds = new Rect(Left, Top, Width, Height);
+            Rect work = GetTargetMonitorWorkArea();
+            OuterBorder.Margin = new Thickness(0);
+            OuterBorder.CornerRadius = new CornerRadius(0);
+            Left = work.Left; Top = work.Top; Width = work.Width; Height = work.Height;
+            _isFullscreen = true;
+        }
+        else
+        {
+            OuterBorder.Margin = new Thickness(10);
+            OuterBorder.CornerRadius = new CornerRadius(12);
+            Left = _restoreBounds.Left; Top = _restoreBounds.Top; Width = _restoreBounds.Width; Height = _restoreBounds.Height;
+            _isFullscreen = false;
+        }
+    }
+
+    private void OpenWithDefaultApp()
+    {
+        if (_currentFile is null) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo(_currentFile.FullPath) { UseShellExecute = true });
+            Dismiss();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Could not open file: {ex.Message}", "QikVu", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void SavePositionIfNeeded()
+    {
+        if (!_settingsService.Current.RememberWindowPosition || _isFullscreen) return;
+        var copy = _settingsService.Current.Clone();
+        copy.LastWindowLeft = Left;
+        copy.LastWindowTop = Top;
+        _settingsService.Save(copy);
+    }
+
+    private void CleanupActivePreview()
+    {
+        if (_activeControl is not null) { _activeControl.Dispose(); _activeControl = null; }
+        PreviewHost.Content = null;
+    }
+
+    private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2) ToggleFullscreen();
+        else if (e.ButtonState == MouseButtonState.Pressed && !_isFullscreen) DragMove();
+    }
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && _settingsService.Current.CloseOnEscape) { Dismiss(); e.Handled = true; }
+        else if (e.Key == Key.Left && Keyboard.Modifiers == ModifierKeys.None) { NavigateSibling(-1); e.Handled = true; }
+        else if (e.Key == Key.Right && Keyboard.Modifiers == ModifierKeys.None) { NavigateSibling(1); e.Handled = true; }
+        else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.None) { ToggleFullscreen(); e.Handled = true; }
+        else if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None) { OpenWithDefaultApp(); e.Handled = true; }
+    }
+
+    private void Window_Deactivated(object? sender, EventArgs e)
+    {
+        if (!_isExplicitlyClosing && _settingsService.Current.CloseOnLostFocus) Dismiss();
+    }
+
+    private void PrevFileButton_Click(object sender, RoutedEventArgs e) => NavigateSibling(-1);
+    private void NextFileButton_Click(object sender, RoutedEventArgs e) => NavigateSibling(1);
+    private void OpenDefaultButton_Click(object sender, RoutedEventArgs e) => OpenWithDefaultApp();
+    private void FullscreenButton_Click(object sender, RoutedEventArgs e) => ToggleFullscreen();
+    private void SettingsButton_Click(object sender, RoutedEventArgs e) => OpenSettingsRequested?.Invoke();
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => Dismiss();
+
+    private void PinButton_Click(object sender, RoutedEventArgs e)
+    {
+        Topmost = !Topmost;
+        PinButton.Opacity = Topmost ? 1.0 : 0.45;
+    }
+
+    private void OpenInImageViewerButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentFile is null) return;
+        string path = _currentFile.FullPath;
+        Dismiss();
+        OpenInImageViewerRequested?.Invoke(path);
+    }
+
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (!_isExplicitlyClosing) { e.Cancel = true; Dismiss(); return; }
+        CleanupActivePreview();
+        base.OnClosing(e);
+    }
+
+    public void ForceClose() { _isExplicitlyClosing = true; CleanupActivePreview(); Close(); }
+}
